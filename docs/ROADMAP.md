@@ -1,35 +1,34 @@
 # Roadmap
 
-Histórico de fases e o que vem a seguir.
+Estado do projeto e ideias para o futuro. É um projeto pessoal feito para jogar com amigos, então o ritmo
+segue o que a mesa pede.
 
-## Fase 1 — MVP (concluída)
+## Concluído
 
-- Criador de ficha completo com balanceamento automático.
-- Oráculo da Entropia (gratuito, determinístico).
-- Mesa com rolagem ao vivo e painel do mestre.
-- Motor de regras do Solando 4.0.
+- [x] **MVP**: ficha interativa, Oráculo (rolagens com Vantagem e Desvantagem), mesa e motor de regras.
+- [x] **Contas e nuvem**: Supabase (Auth, Postgres com RLS, Storage) e assistente de IA (Gemini, só no servidor).
+- [x] **Comunidade**: raças, classes e skills publicadas pelos jogadores (Grimório).
+- [x] **Mesa ao vivo**: rolagens em tempo real, convites por código, painel do mestre.
+- [x] **NPCs** do mestre, com anotações.
+- [x] **Modo batalha**: iniciativa e combatentes sincronizados.
+- [x] **Palco de cena**: imagem e entidades na cena, visíveis para toda a mesa.
+- [x] **Música sincronizada** na mesa, com biblioteca.
+- [x] **Importar ficha** a partir de texto, com a IA.
+- [x] **Mural de feedback** com comentários e e-mail de notificação.
+- [x] **Dicas em vez de travas**: o app orienta sobre as regras sem impedir o que o mestre decidir.
+- [x] **Bônus de atributo vindos de talentos**, calculados pelo motor.
+- [x] **Testes unitários** do motor de regras (Vitest) e CI com typecheck, lint, testes e build.
 
-## Fase 2 — Contas, IA e identidade (concluída)
+## Em aberto
 
-- Supabase: auth (Google/senha), Postgres com RLS, storage de avatares.
-- Aba **Arquimago** e suite de IA (personagem, contramestre, nomes/lore, explicar ficha).
-- Conteúdo customizado (raças/classes) com compartilhamento público.
-- Toques visuais de mangá e assinatura do desenvolvedor.
+- [ ] **Progressão por nível** de algumas raças e classes. Hoje parte dessa progressão existe só como texto
+      e precisa dos dados completos do sistema para virar cálculo.
+- [ ] **Mais testes unitários** para `balance.ts`, `talents.ts` e `skillBuilder.ts`.
+- [ ] **Testes e2e com login**, hoje só há smoke tests sem autenticação.
+- [ ] **Rate limit distribuído**: o atual é em memória, por instância, e só contém rajadas.
+- [ ] **Interface em inglês**.
 
-## Fase 3 — Polimento e expansão (atual)
+## Fora do escopo
 
-- Perfis estilo Netflix (Jogador × Mestre na mesma conta).
-- Efeitos de crítico: som sintetizado + animações.
-- Comunidade: vitrine e adoção de raças/classes públicas.
-- Exportação da ficha como card de anime (PNG).
-- Splash de abertura, transições de página e loader global.
-- Guia ilustrado para pessoas leigas.
-- Infra e qualidade: rate-limit nas rotas de IA, cache do manual, testes Playwright, documentação.
-
-## Futuro (ideias)
-
-- Sincronizar perfis entre dispositivos (tabela dedicada no Supabase).
-- Curtidas e comentários na comunidade (requer migração de banco).
-- Realtime na mesa (Supabase Realtime) para rolagens compartilhadas instantâneas.
-- Prints reais no guia via captura automatizada.
-- Métricas de uso da IA e limites por conta.
+- Ser um produto comercial. O Sistema Solando e o manual pertencem aos seus autores
+  (veja a nota de direitos no [README](../README.md)).

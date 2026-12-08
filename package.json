@@ -2,12 +2,18 @@
   "name": "solando",
   "version": "0.1.0",
   "private": true,
-  "description": "Projeto Solando - Sistema de RPG completo em web para o sistema Solando 4.0",
+  "description": "Solando: app web para jogar RPG de mesa (fichas, mesa ao vivo, painel do mestre e assistente de IA) no Sistema Solando 4.0",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "test:install": "playwright install --with-deps"
@@ -32,6 +38,7 @@
     "eslint-config-next": "^14.2.35",
     "postcss": "^8.4.47",
     "tailwindcss": "^3.4.13",
-    "typescript": "^5.6.3"
+    "typescript": "^5.6.3",
+    "vitest": "^3.2.7"
   }
 }

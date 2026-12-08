@@ -1,94 +1,63 @@
-# 🚀 Publicar o Solando (Vercel + GitHub) — passo a passo
+# Publicar o Solando
 
-Este guia deixa o app **online** com dois ambientes:
+O app roda na **Vercel** (frontend e rotas de API) com **Supabase** (banco, login e tempo real).
+Tudo cabe nos planos gratuitos.
 
-- **Produção** → branch `main` → domínio principal (ex.: `solando.vercel.app`)
-- **Desenvolvimento** → branch `dev` → cada push gera uma URL de *preview* automática
+## 1. Código no GitHub
 
-Você só precisa dar alguns cliques e colar 2 valores. Tudo que dá para automatizar já está pronto no repositório (git, CI, `.gitignore`, `.env.example`).
+Faça o fork (ou clone) do repositório. A raiz do repositório já é a raiz do app.
 
----
+## 2. Supabase
 
-## Parte 1 — Subir o código para o GitHub
+1. Crie um projeto em <https://supabase.com/dashboard>.
+2. No **SQL Editor**, rode [`supabase-schema.sql`](./supabase-schema.sql). O script é idempotente: pode
+   ser rodado de novo depois de cada atualização do schema.
+3. Em **Authentication → URL Configuration**:
+   - *Site URL*: a URL de produção da Vercel.
+   - *Redirect URLs*: `http://localhost:3000/**` e `https://*.vercel.app/**` (previews).
+4. Em **Authentication → Sign In / Providers**: e-mail e senha já vêm ligados; o login com Google é
+   opcional (precisa de um Client ID/Secret do Google Cloud).
+5. Em **Project Settings → API**, copie a *Project URL*, a *anon/publishable key* e a *service_role key*.
 
-O repositório git local já está criado com as branches `main` e `dev` e o primeiro commit feito.
+## 3. Vercel
 
-1. Acesse https://github.com/new
-2. **Repository name:** `Solando-Project`
-3. Visibilidade: **Public**
-4. **NÃO** marque "Add a README / .gitignore / license" (o projeto já tem).
-5. Clique em **Create repository**.
-6. Copie a URL do repositório (algo como `https://github.com/Rafapizzas/Solando-Project.git`).
-7. Volte ao VS Code e me avise a URL — eu conecto e faço o push das duas branches para você.
+1. Em <https://vercel.com>, **Add New → Project** e importe o repositório. O Next.js é detectado
+   sozinho; não mexa em build nem em *Root Directory*.
+2. Em **Environment Variables**, cadastre as variáveis da tabela abaixo (marque Production, Preview e
+   Development).
+3. **Deploy.** A partir daí, todo push na `main` publica em produção e todo push na `dev` (ou PR) gera
+   uma URL de preview.
 
-> Alternativa manual (se preferir você mesmo), rode dentro da pasta `solando`:
-> ```powershell
-> git remote add origin https://github.com/Rafapizzas/Solando-Project.git
-> git push -u origin main
-> git push -u origin dev
-> ```
+| Variável | Obrigatória | Observação |
+| --- | --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | para contas e mesas | Project URL do Supabase |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | para contas e mesas | chave pública (publishable) |
+| `SUPABASE_SERVICE_ROLE_KEY` | para mural e convites | **secreta**, só servidor |
+| `GEMINI_API_KEY` | para a IA | **secreta**, só servidor; sem ela a IA mostra um aviso |
+| `RESEND_API_KEY` | opcional | sem ela, nenhum e-mail é enviado |
+| `FEEDBACK_EMAIL_TO` | opcional | destino dos feedbacks e admin de reserva |
+| `FEEDBACK_EMAIL_FROM` | opcional | padrão: `Solando <onboarding@resend.dev>` |
+| `NEXT_PUBLIC_ADMIN_EMAIL`, `ADMIN_EMAIL` | opcional | e-mails (separados por vírgula) que administram o mural |
 
----
+> Nunca coloque chaves secretas em variáveis com prefixo `NEXT_PUBLIC_`: elas iriam para o navegador.
 
-## Parte 2 — Conectar a Vercel (deploy automático)
+## 4. Separar teste e produção (opcional)
 
-1. Acesse https://vercel.com e entre com **"Continue with GitHub"**.
-2. Clique em **Add New… → Project**.
-3. Selecione o repositório **Solando-Project** → **Import**.
-4. A Vercel detecta **Next.js** automaticamente. Não precisa mexer em build/output.
-   - *Root Directory* deve ficar como `.` (o repositório já é a raiz do app).
-5. Em **Environment Variables**, adicione as duas variáveis (valores no seu `.env.local`):
+Por padrão, um único projeto Supabase atende tudo. Para isolar os ambientes:
 
-   | Name | Value |
-   |------|-------|
-   | `NEXT_PUBLIC_SUPABASE_URL` | `https://pyleebllnqhesrkkabej.supabase.co` |
-   | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | *(a publishable key `sb_publishable_...`)* |
+1. Crie um segundo projeto Supabase (por exemplo, `solando-dev`) e rode o mesmo `supabase-schema.sql`.
+2. Na Vercel, defina valores diferentes das variáveis do Supabase para **Preview/Development** e
+   **Production**.
 
-   Marque as duas para **Production, Preview e Development**.
-6. Clique em **Deploy**. Em ~1 minuto o app estará no ar. 🎉
+Assim os previews usam o banco de testes e a produção usa o banco real, sem mudar código.
 
-A partir daí:
-- Todo push na branch **`main`** publica em **produção**.
-- Todo push na branch **`dev`** (ou qualquer PR) gera uma **URL de preview** isolada = seu ambiente de testes.
+## 5. Fluxo de versões
 
----
-
-## Parte 3 — Configurar o Supabase (Auth)
-
-No painel do seu projeto Supabase (https://supabase.com/dashboard):
-
-1. **SQL Editor** → cole e rode o arquivo [`docs/supabase-schema.sql`](./supabase-schema.sql) (uma vez).
-2. **Authentication → URL Configuration**:
-   - *Site URL*: a URL de produção da Vercel (ex.: `https://solando-project.vercel.app`)
-   - *Redirect URLs*: adicione também `http://localhost:3000/**` (dev local) e `https://*.vercel.app/**` (previews).
-3. **Authentication → Sign In / Providers**:
-   - **Email**: já vem ligado. Para testar rápido, pode desativar *Confirm email*.
-   - **Google** (opcional agora): ligue e cole o *Client ID/Secret* do Google Cloud. Enquanto isso, login por email/senha já funciona.
-
----
-
-## Fluxo de trabalho dev → prod (versionamento)
-
-```
-main   ──●───────────────●─────  (produção / público)
+```text
+main   ──●───────────────●─────  produção
           \             /
-dev        ●──●──●──●──●          (desenvolvimento / previews)
+dev        ●──●──●──●──●          desenvolvimento e previews
 ```
 
-- Trabalhe sempre na branch **`dev`**.
-- Quando estiver estável, abra um **Pull Request `dev → main`** no GitHub.
-- O **CI** (GitHub Actions) roda `tsc --noEmit` + `lint` automaticamente no PR.
-- Fazer *merge* na `main` = **publicar em produção**.
-
-> ⚠️ Merge para `main` só com sua autorização explícita (é o que vai para produção).
-
----
-
-## Separar dev e prod no banco (quando quiser)
-
-Hoje usamos **1 projeto Supabase** para tudo. Quando quiser isolar:
-
-1. Crie um segundo projeto Supabase (ex.: `solando-dev`) e rode o mesmo `supabase-schema.sql` nele.
-2. Na Vercel, em **Settings → Environment Variables**, defina valores **diferentes** de `NEXT_PUBLIC_SUPABASE_URL` / `ANON_KEY` para o escopo **Preview/Development** (aponta para `solando-dev`) e **Production** (aponta para o projeto de prod).
-
-Assim, previews usam o banco de testes e produção usa o banco real, sem trocar código.
+Trabalhe na `dev` (ou em branches curtas), abra um Pull Request para a `main` e faça o merge com o CI
+verde. O merge na `main` é o deploy.

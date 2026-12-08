@@ -1,52 +1,59 @@
 # Como contribuir
 
-Guia rápido para evoluir o Solando com segurança.
+Guia curto para evoluir o Solando sem quebrar a mesa.
 
-## Fluxo de branches
+## Fluxo de trabalho
 
-- `dev` — desenvolvimento. Todo trabalho vai primeiro para cá.
-- `main` — produção. **Merge em `main` = deploy** (dev + prod via pipeline). Só faça merge com
-  autorização explícita.
+- `main` é produção: cada push na `main` publica automaticamente (Vercel).
+- `dev` é o ambiente de testes: cada push gera uma URL de preview.
+- Trabalhe em uma branch (ou na `dev`), abra um Pull Request e só faça merge com o CI verde.
 
-```powershell
-git checkout dev
+```bash
+git checkout -b feat/nome-curto
 # ...edições...
-git add -A
-git commit -m "feat: descrição curta"
-git push origin dev
+git commit -m "feat(mesa): descrição curta"
+git push -u origin feat/nome-curto
 ```
 
-## Validação obrigatória antes de commit
+Mensagens de commit seguem o padrão `tipo(área): descrição` (`feat`, `fix`, `docs`, `refactor`, `test`, `chore`).
 
-```powershell
-npx tsc --noEmit      # sem erros de tipo
-npm run lint          # sem warnings/erros
-npm run build         # build de produção passa
+## Antes de abrir o PR
+
+O CI roda exatamente estes comandos; rode-os localmente primeiro:
+
+```bash
+npm run typecheck   # tipos (tsc --noEmit)
+npm run lint        # ESLint (next lint)
+npm test            # testes unitários do motor de regras (Vitest)
+npm run build       # build de produção
 ```
 
-Para testes end-to-end (opcional, exige navegadores):
+Testes de navegador (opcional, exigem baixar os navegadores uma vez):
 
-```powershell
+```bash
 npm run test:install
 npm run test:e2e
 ```
 
 ## Convenções
 
-- **TypeScript strict.** Nada de `any` desnecessário; tipar as fronteiras.
-- **IA server-only.** Nunca exponha `GEMINI_API_KEY` no cliente. Rotas de IA sempre com fallback.
-- **Motor puro.** Lógica de regras em `src/lib/solando/` deve ser determinística e testável.
-- **Componentes de cliente** marcados com `"use client"`; leitura de `localStorage` só em `useEffect`.
-- **Estilo.** Use os utilitários do `globals.css` (`.card`, `.ink-panel`, `.manga-title`,
-  `.btn-primary`, `.btn-ghost`) para manter a identidade visual.
-- **Acessibilidade.** Respeite `prefers-reduced-motion` em animações.
-
-## Estrutura
-
-Veja [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) para camadas e pastas, e
-[`docs/FEATURES.md`](./docs/FEATURES.md) para onde cada recurso vive.
+- **TypeScript strict.** Evite `any`; tipe as fronteiras (rotas de API, storage).
+- **Motor puro.** A lógica de regras vive em `src/lib/solando/`, sem rede e sem React. Toda regra
+  nova ou alterada ganha um teste em `tests/unit/`.
+- **Segredos só no servidor.** Chaves (`GEMINI_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY`,
+  `RESEND_API_KEY`) nunca usam o prefixo `NEXT_PUBLIC_`. Rotas de IA sempre têm fallback e rate limit.
+- **Componentes de cliente** levam `"use client"`; leitura de `localStorage` só dentro de `useEffect`.
+- **Estilo.** Reaproveite as classes de `globals.css` (`.card`, `.ink-panel`, `.manga-title`,
+  `.btn-primary`, `.btn-ghost`, `.chip`, `.input`).
+- **Acessibilidade.** Respeite `prefers-reduced-motion` em animações e sons.
 
 ## Banco de dados
 
-Alterações de schema vão em [`docs/supabase-schema.sql`](./docs/supabase-schema.sql) com RLS. Rode a
-migração no projeto Supabase antes de usar recursos novos que dependam dela.
+Mudanças de schema vão em [`docs/supabase-schema.sql`](./docs/supabase-schema.sql), sempre com RLS e de
+forma idempotente (pode ser rodado de novo sem erro). Rode a migração no projeto Supabase antes de usar
+um recurso que dependa dela.
+
+## Estrutura
+
+Veja [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) (camadas e pastas) e
+[`docs/FEATURES.md`](./docs/FEATURES.md) (onde cada recurso vive).
