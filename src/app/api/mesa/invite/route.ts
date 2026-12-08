@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { clientKey, rateLimit } from "@/lib/ai/rateLimit";
+import { mesaInviteBodySchema } from "@/lib/api/schemas";
+import { parseJson } from "@/lib/api/validate";
 import { getAdminClient, getUserFromRequest } from "@/lib/supabase/admin";
 import { emailShell, escapeHtml, sendEmail } from "@/lib/email";
 
@@ -9,14 +11,6 @@ import { emailShell, escapeHtml, sendEmail } from "@/lib/email";
  * Segurança: exige token de acesso válido (Bearer) e verifica, via service role,
  * que o solicitante pode gerenciar a mesa. Só então dispara o e-mail com o link.
  */
-
-interface InviteBody {
-  tableId?: unknown;
-  tableName?: unknown;
-  email?: unknown;
-  code?: unknown;
-  origin?: unknown;
-}
 
 export async function POST(request: Request) {
   const rl = rateLimit(clientKey(request, "mesa-invite"), 10, 60_000);
@@ -32,26 +26,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
   }
 
-  let body: InviteBody;
-  try {
-    body = (await request.json()) as InviteBody;
-  } catch {
-    return NextResponse.json({ error: "Corpo inválido." }, { status: 400 });
-  }
-
-  const tableId = typeof body.tableId === "string" ? body.tableId : "";
-  const tableName =
-    typeof body.tableName === "string" ? body.tableName.slice(0, 120) : "Mesa";
-  const code = typeof body.code === "string" ? body.code.slice(0, 40) : "";
-  const email =
-    typeof body.email === "string" && body.email.includes("@")
-      ? body.email.trim().slice(0, 200)
-      : "";
-  const origin = typeof body.origin === "string" ? body.origin.slice(0, 200) : "";
-
-  if (!tableId || !code || !email) {
-    return NextResponse.json({ error: "Dados incompletos." }, { status: 400 });
-  }
+  const parsed = await parseJson(request, mesaInviteBodySchema);
+  if (!parsed.ok) return parsed.response;
+  const { tableId, tableName, code, email, origin } = parsed.data;
 
   const admin = getAdminClient();
   if (!admin) {

@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { clientKey, rateLimit } from "@/lib/ai/rateLimit";
+import { feedbackStatusBodySchema } from "@/lib/api/schemas";
+import { parseJson } from "@/lib/api/validate";
 import { getAdminClient, getUserFromRequest } from "@/lib/supabase/admin";
 import { emailShell, escapeHtml, sendEmail } from "@/lib/email";
 
@@ -7,8 +9,6 @@ import { emailShell, escapeHtml, sendEmail } from "@/lib/email";
  * /api/feedback/status — o ADMIN (dono do site) altera o status de um feedback
  * (ex.: marcar um erro como resolvido). Notifica por e-mail o autor original.
  */
-
-const STATUSES = new Set(["aberto", "em_analise", "resolvido", "fechado"]);
 
 const STATUS_LABELS: Record<string, string> = {
   aberto: "Aberto",
@@ -42,18 +42,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Servidor não configurado." }, { status: 503 });
   }
 
-  let feedbackId = "";
-  let status = "";
-  try {
-    const payload = (await request.json()) as { feedbackId?: unknown; status?: unknown };
-    feedbackId = typeof payload.feedbackId === "string" ? payload.feedbackId : "";
-    status = typeof payload.status === "string" ? payload.status : "";
-  } catch {
-    return NextResponse.json({ error: "Corpo inválido." }, { status: 400 });
-  }
-  if (!feedbackId || !STATUSES.has(status)) {
-    return NextResponse.json({ error: "Dados inválidos." }, { status: 400 });
-  }
+  const parsed = await parseJson(request, feedbackStatusBodySchema);
+  if (!parsed.ok) return parsed.response;
+  const { feedbackId, status } = parsed.data;
 
   const { error } = await db
     .from("feedback")
