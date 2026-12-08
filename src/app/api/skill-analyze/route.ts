@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { buildFocusedContext } from "@/lib/solando/knowledge";
 import { clientKey, rateLimit } from "@/lib/ai/rateLimit";
+import { skillAnalyzeBodySchema } from "@/lib/api/schemas";
+import { parseJson } from "@/lib/api/validate";
 
 /**
  * /api/skill-analyze — Analisa uma skill escrita à mão pelo jogador e sugere
@@ -38,21 +40,9 @@ export async function POST(request: Request) {
     });
   }
 
-  let name = "";
-  let description = "";
-  let cost: number | undefined;
-  try {
-    const body = (await request.json()) as {
-      name?: unknown;
-      description?: unknown;
-      cost?: unknown;
-    };
-    name = typeof body.name === "string" ? body.name.slice(0, 200) : "";
-    description = typeof body.description === "string" ? body.description.slice(0, 1500) : "";
-    cost = typeof body.cost === "number" && Number.isFinite(body.cost) ? body.cost : undefined;
-  } catch {
-    return NextResponse.json({ error: "Corpo inválido." }, { status: 400 });
-  }
+  const parsed = await parseJson(request, skillAnalyzeBodySchema);
+  if (!parsed.ok) return parsed.response;
+  const { name, description, cost } = parsed.data;
   if (!description.trim()) {
     return NextResponse.json({ error: "Descrição da skill ausente." }, { status: 400 });
   }

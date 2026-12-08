@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { clientKey, rateLimit } from "@/lib/ai/rateLimit";
+import { feedbackBodySchema } from "@/lib/api/schemas";
+import { parseJson } from "@/lib/api/validate";
 
 /**
  * /api/feedback — recebe feedback do público (erro, sugestão, opinião, nota).
@@ -12,17 +14,6 @@ import { clientKey, rateLimit } from "@/lib/ai/rateLimit";
  *
  * As chaves ficam só no servidor; nada sensível vai para o cliente.
  */
-
-const CATEGORIES = new Set(["bug", "sugestao", "opiniao", "outro"]);
-
-interface FeedbackBody {
-  category?: unknown;
-  rating?: unknown;
-  message?: unknown;
-  email?: unknown;
-  page?: unknown;
-  profileName?: unknown;
-}
 
 const CATEGORY_LABELS: Record<string, string> = {
   bug: "🐛 Erro / Bug",
@@ -40,31 +31,9 @@ export async function POST(request: Request) {
     );
   }
 
-  let body: FeedbackBody;
-  try {
-    body = (await request.json()) as FeedbackBody;
-  } catch {
-    return NextResponse.json({ error: "Corpo inválido." }, { status: 400 });
-  }
-
-  const category = typeof body.category === "string" ? body.category : "";
-  const message =
-    typeof body.message === "string" ? body.message.trim().slice(0, 4000) : "";
-  const rating =
-    typeof body.rating === "number" && body.rating >= 1 && body.rating <= 5
-      ? Math.round(body.rating)
-      : null;
-  const email =
-    typeof body.email === "string" && body.email.includes("@")
-      ? body.email.trim().slice(0, 200)
-      : null;
-  const page = typeof body.page === "string" ? body.page.slice(0, 200) : null;
-  const profileName =
-    typeof body.profileName === "string" ? body.profileName.slice(0, 120) : null;
-
-  if (!CATEGORIES.has(category)) {
-    return NextResponse.json({ error: "Categoria inválida." }, { status: 400 });
-  }
+  const parsed = await parseJson(request, feedbackBodySchema);
+  if (!parsed.ok) return parsed.response;
+  const { category, message, rating, email, page, profileName } = parsed.data;
   if (!message) {
     return NextResponse.json({ error: "Escreva uma mensagem." }, { status: 400 });
   }

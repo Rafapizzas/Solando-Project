@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { clientKey, rateLimit } from "@/lib/ai/rateLimit";
+import { feedbackCommentBodySchema } from "@/lib/api/schemas";
+import { parseJson } from "@/lib/api/validate";
 import { getAdminClient, getUserFromRequest } from "@/lib/supabase/admin";
 import { emailShell, escapeHtml, sendEmail } from "@/lib/email";
 
@@ -44,18 +46,9 @@ export async function POST(request: Request) {
     );
   }
 
-  let feedbackId = "";
-  let body = "";
-  try {
-    const payload = (await request.json()) as { feedbackId?: unknown; body?: unknown };
-    feedbackId = typeof payload.feedbackId === "string" ? payload.feedbackId : "";
-    body = typeof payload.body === "string" ? payload.body.trim().slice(0, 2000) : "";
-  } catch {
-    return NextResponse.json({ error: "Corpo inválido." }, { status: 400 });
-  }
-  if (!feedbackId || !body) {
-    return NextResponse.json({ error: "Comentário vazio." }, { status: 400 });
-  }
+  const parsed = await parseJson(request, feedbackCommentBodySchema);
+  if (!parsed.ok) return parsed.response;
+  const { feedbackId, body } = parsed.data;
 
   const { data: comment, error } = await db
     .from("feedback_comments")

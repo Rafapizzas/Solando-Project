@@ -16,6 +16,8 @@ Visão geral de como o Solando é construído, para quem quer entender ou evolui
 ├────────────────────────────────────────────┤
 │  IA (servidor)    src/lib/ai/**              │  Gemini + rate-limit (server-only)
 ├────────────────────────────────────────────┤
+│  Validação        src/lib/api/**             │  Zod: toda entrada de rota passa por aqui
+├────────────────────────────────────────────┤
 │  Rotas de API     src/app/api/**/route.ts    │  IA e integrações (server)
 ├────────────────────────────────────────────┤
 │  Persistência     Supabase + localStorage    │  contas/dados + estado do cliente
@@ -31,10 +33,12 @@ Visão geral de como o Solando é construído, para quem quer entender ou evolui
 | `src/components/` | Componentes de UI. `tabs/` são as abas do criador de ficha. |
 | `src/lib/` | Contextos e utilidades: `auth.tsx`, `presence.tsx`, `rollFx.tsx`, `storage.ts` (repositórios de dados, Supabase ou `localStorage`), `email.ts` (Resend, servidor). |
 | `src/lib/supabase/` | `client.ts` (navegador, chave anônima) e `admin.ts` (servidor, `service_role`). |
-| `src/lib/ai/` | `gemini.ts` (helper do modelo) e `rateLimit.ts` (limite por IP). |
+| `src/lib/ai/` | `gemini.ts` (helper do modelo), `prompts.ts` (prompts das ferramentas de IA e instrução anti-injeção, funções puras) e `rateLimit.ts` (limite por IP). |
+| `src/lib/api/` | `schemas.ts` (esquemas Zod de todas as rotas) e `validate.ts` (`parseJson`: lê e valida o corpo, ou devolve 400). Ficam fora do `route.ts` porque o Next só aceita handlers HTTP exportados ali. |
 | `src/lib/solando/` | Motor do sistema: `rules.ts`, `character.ts`, `dice.ts`, `balance.ts`, `races.ts`, `classes.ts`, `knowledge.ts`, `customContent.ts`, `skillBuilder.ts`. |
 | `docs/` | Documentação. |
 | `tests/unit/` | Testes unitários do motor de regras (Vitest). |
+| `tests/api/` | Testes dos esquemas e das rotas de API (Gemini simulado; sem rede). |
 | `e2e/` | Testes Playwright. |
 
 ## Princípios
@@ -49,6 +53,10 @@ Visão geral de como o Solando é construído, para quem quer entender ou evolui
    funcionam sem login (`localStorage`) e passam a usar o Supabase quando há conta.
 5. **Rate-limit best-effort.** `rateLimit.ts` usa janela deslizante em memória por IP para
    conter rajadas nas rotas de IA.
+6. **Entrada validada na fronteira.** Nenhuma rota lê `request.json()` direto: o corpo passa por um
+   esquema Zod (`parseJson`) e só então chega à lógica.
+
+O porquê de cada escolha está em [`DECISIONS.md`](./DECISIONS.md).
 
 ## Providers (ordem em `layout.tsx`)
 

@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { buildFocusedContext } from "@/lib/solando/knowledge";
 import { clientKey, rateLimit } from "@/lib/ai/rateLimit";
+import { consultorBodySchema } from "@/lib/api/schemas";
+import { parseJson } from "@/lib/api/validate";
 
 /**
  * /api/consultor — Consultor de Regras do Solando com IA (Google Gemini).
@@ -13,11 +15,6 @@ import { clientKey, rateLimit } from "@/lib/ai/rateLimit";
 
 const MODEL = "gemini-flash-latest";
 const ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
-
-interface ChatMessage {
-  role: "user" | "model";
-  text: string;
-}
 
 export async function POST(request: Request) {
   const rl = rateLimit(clientKey(request, "consultor"));
@@ -36,28 +33,9 @@ export async function POST(request: Request) {
     });
   }
 
-  let question = "";
-  let history: ChatMessage[] = [];
-  try {
-    const body = (await request.json()) as {
-      question?: unknown;
-      history?: unknown;
-    };
-    question = typeof body.question === "string" ? body.question.slice(0, 1000) : "";
-    if (Array.isArray(body.history)) {
-      history = body.history
-        .filter(
-          (m): m is ChatMessage =>
-            !!m &&
-            typeof (m as ChatMessage).text === "string" &&
-            ((m as ChatMessage).role === "user" || (m as ChatMessage).role === "model"),
-        )
-        .slice(-6)
-        .map((m) => ({ role: m.role, text: m.text.slice(0, 1000) }));
-    }
-  } catch {
-    return NextResponse.json({ error: "Corpo inválido." }, { status: 400 });
-  }
+  const parsed = await parseJson(request, consultorBodySchema);
+  if (!parsed.ok) return parsed.response;
+  const { question, history } = parsed.data;
   if (!question.trim()) {
     return NextResponse.json({ error: "Pergunta ausente." }, { status: 400 });
   }

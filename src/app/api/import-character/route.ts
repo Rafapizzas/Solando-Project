@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { callGemini } from "@/lib/ai/gemini";
 import { buildCreationContext } from "@/lib/solando/knowledge";
 import { clientKey, rateLimit } from "@/lib/ai/rateLimit";
+import { importCharacterBodySchema } from "@/lib/api/schemas";
+import { parseJson } from "@/lib/api/validate";
 
 /**
  * /api/import-character — interpreta o texto de uma ficha (colado do Obsidian,
@@ -26,13 +28,9 @@ export async function POST(request: Request) {
     );
   }
 
-  let text = "";
-  try {
-    const body = (await request.json()) as { text?: unknown };
-    text = typeof body.text === "string" ? body.text.slice(0, 12000) : "";
-  } catch {
-    return NextResponse.json({ error: "Corpo inválido." }, { status: 400 });
-  }
+  const parsed = await parseJson(request, importCharacterBodySchema);
+  if (!parsed.ok) return parsed.response;
+  const { text } = parsed.data;
   if (!text.trim()) {
     return NextResponse.json({ error: "Cole o texto da ficha." }, { status: 400 });
   }

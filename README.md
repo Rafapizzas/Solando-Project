@@ -4,15 +4,22 @@
 ![Next.js 14](https://img.shields.io/badge/Next.js-14-black)
 ![TypeScript strict](https://img.shields.io/badge/TypeScript-strict-3178c6)
 
+**[Demo ao vivo](https://solando-project.vercel.app)** · [English README](./README.en.md) · [Decisões de projeto](./docs/DECISIONS.md)
+
 Aplicativo web para jogar RPG de mesa no **Sistema Solando 4.0**: criação de fichas com
 balanceamento automático, mesa com rolagem de dados ao vivo, painel do mestre, batalha por turnos,
 trilha sonora sincronizada e um assistente de IA que responde dúvidas de regras.
 
 Nasceu como projeto pessoal, para uma mesa de amigos, e cresceu com o feedback dos jogadores.
 
-> **English:** a web app for running tabletop RPG sessions in the Solando 4.0 system (character sheets
-> with automatic balancing, live dice table, GM tools, turn-based battles, synced music and an AI rules
-> assistant). Built with Next.js, TypeScript, Supabase and Gemini. Portuguese-only interface.
+![Página inicial do Solando](./docs/img/home.jpg)
+
+| Ficha: identidade, raça e classe | Ficha: atributos e status derivados |
+| --- | --- |
+| ![Aba Identidade da ficha](./docs/img/ficha-identidade.jpg) | ![Aba Atributos da ficha](./docs/img/ficha-atributos.jpg) |
+
+> A demo abre em **modo local**: crie e edite fichas sem conta (ficam salvas no seu navegador). Mesa
+> compartilhada, comunidade, mural e IA pedem login.
 
 ## Funcionalidades
 
@@ -38,8 +45,9 @@ Detalhes e localização no código em [`docs/FEATURES.md`](./docs/FEATURES.md).
 - **Tailwind CSS** e **Framer Motion**
 - **Supabase**: autenticação (Google e senha), Postgres com RLS, Realtime e Storage
 - **Google Gemini**: IA, sempre no servidor, com rate limit e fallback
+- **Zod**: validação de toda entrada das rotas de API
 - **Resend**: e-mails de convite, feedback e notificações (opcional)
-- **Vitest** (testes do motor de regras) e **Playwright** (testes de fumaça)
+- **Vitest** (mais de 120 testes: motor de regras, esquemas e rotas de API) e **Playwright** (testes de fumaça)
 
 ## Rodando localmente
 
@@ -74,7 +82,7 @@ Para ligar tudo, copie `.env.example` para `.env.local` e preencha (veja [`docs/
 | `npm run build` / `npm start` | Build e execução de produção |
 | `npm run typecheck` | Verificação de tipos |
 | `npm run lint` | ESLint |
-| `npm test` | Testes unitários do motor de regras (Vitest) |
+| `npm test` | Testes unitários e de API (Vitest) |
 | `npm run test:e2e` | Testes de fumaça no navegador (Playwright; rode `npm run test:install` uma vez) |
 
 ## Como o código é organizado
@@ -84,15 +92,18 @@ src/
   app/            rotas (App Router) e rotas de API em app/api
   components/     componentes de interface (abas da ficha em components/tabs)
   lib/solando/    motor de regras: puro, sem rede e sem React
-  lib/ai/         Gemini e rate limit (servidor)
+  lib/api/        validação (Zod) das rotas de API: esquemas e parseJson
+  lib/ai/         Gemini, prompts, anti-injeção e rate limit (servidor)
   lib/supabase/   clientes do Supabase (navegador e servidor)
 tests/unit/       testes do motor de regras
+tests/api/        testes dos esquemas e das rotas de API (Gemini simulado, sem rede)
 e2e/              testes de navegador
-docs/             arquitetura, funcionalidades, deploy, roadmap e schema do banco
+docs/             arquitetura, decisões, funcionalidades, deploy, roadmap e schema do banco
 ```
 
 A regra principal: **toda a matemática do sistema vive em `src/lib/solando/`** e é testada, sem
-depender de tela ou de banco. Veja [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md).
+depender de tela ou de banco. Veja [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) e o porquê das
+escolhas em [`docs/DECISIONS.md`](./docs/DECISIONS.md).
 
 ## Limitações conhecidas
 

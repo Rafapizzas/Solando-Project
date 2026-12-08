@@ -24,7 +24,7 @@ O CI roda exatamente estes comandos; rode-os localmente primeiro:
 ```bash
 npm run typecheck   # tipos (tsc --noEmit)
 npm run lint        # ESLint (next lint)
-npm test            # testes unitários do motor de regras (Vitest)
+npm test            # testes unitários e de API (Vitest)
 npm run build       # build de produção
 ```
 
@@ -42,6 +42,8 @@ npm run test:e2e
   nova ou alterada ganha um teste em `tests/unit/`.
 - **Segredos só no servidor.** Chaves (`GEMINI_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY`,
   `RESEND_API_KEY`) nunca usam o prefixo `NEXT_PUBLIC_`. Rotas de IA sempre têm fallback e rate limit.
+- **Entrada validada.** Rota nova lê o corpo com `parseJson(request, esquema)`; o esquema vai em
+  `src/lib/api/schemas.ts` (o `route.ts` só pode exportar handlers HTTP) e ganha teste em `tests/api/`.
 - **Componentes de cliente** levam `"use client"`; leitura de `localStorage` só dentro de `useEffect`.
 - **Estilo.** Reaproveite as classes de `globals.css` (`.card`, `.ink-panel`, `.manga-title`,
   `.btn-primary`, `.btn-ghost`, `.chip`, `.input`).
